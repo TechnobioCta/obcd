@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Simulador OAB 46 – Estilo FGV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #0f172a;
+    color: #e5e7eb;
+}
+.app {
+    max-width: 440px;
+    margin: auto;
+    padding: 16px;
+}
+.card {
+    background: #1e293b;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+}
+h1 {
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+h2 {
+    font-size: 14px;
+    color: #93c5fd;
+    margin-bottom: 12px;
+}
+.pergunta {
+    margin: 12px 0;
+}
+.opcao {
+    background: #020617;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+.opcao:hover {
+    background: #020617cc;
+}
+.feedback {
+    margin-top: 12px;
+    font-weight: bold;
+}
+.errado {
+    color: #fca5a5;
+}
+.correto {
+    color: #86efac;
+}
+button {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: #22c55e;
+    color: #022c22;
+    font-weight: bold;
+    margin-top: 14px;
+    cursor: pointer;
+}
+button.secundario {
+    background: #38bdf8;
+    color: #042f2e;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+<div class="card" id="card"></div>
+</div>
+
+<script>
+let indice = 0;
+let pontos = 0;
+let erros = [];
+let respondida = false;
+
+const questoes = [
+
+{
+materia: "Ética Profissional",
+enunciado: "A respeito da natureza jurídica da OAB, assinale a alternativa correta.",
+alternativas: {
+A: "A OAB é autarquia comum integrante da administração indireta.",
+B: "A OAB é empresa pública federal.",
+C: "A OAB é entidade privada sem função pública.",
+D: "A OAB é entidade sui generis, com função pública.",
+E: "A OAB é órgão do Poder Judiciário."
+},
+correta: "D",
+explicacao: "Segundo o STF, a OAB possui natureza jurídica sui generis, não sendo autarquia comum."
+},
+
+{
+materia: "Direito Constitucional",
+enunciado: "Os direitos e garantias fundamentais previstos no art. 5º da Constituição Federal:",
+alternativas: {
+A: "Dependem de lei para produzir efeitos.",
+B: "Têm aplicação apenas mediata.",
+C: "Têm aplicação imediata.",
+D: "São meramente programáticos.",
+E: "Aplicam-se apenas aos brasileiros natos."
+},
+correta: "C",
+explicacao: "Art. 5º, §1º: os direitos fundamentais têm aplicação imediata."
+},
+
+{
+materia: "Direito Civil",
+enunciado: "Na responsabilidade civil objetiva, é correto afirmar que:",
+alternativas: {
+A: "Exige culpa comprovada.",
+B: "Exige dolo do agente.",
+C: "Prescinde de nexo causal.",
+D: "Prescinde de culpa.",
+E: "Depende de contrato."
+},
+correta: "D",
+explicacao: "A responsabilidade objetiva exige dano e nexo causal, dispensando culpa."
+},
+
+{
+materia: "Processo Civil",
+enunciado: "Segundo o CPC, a jurisdição caracteriza-se, em regra, pelo princípio da:",
+alternativas: {
+A: "Oficialidade",
+B: "Inércia",
+C: "Autotutela",
+D: "Indisponibilidade",
+E: "Hierarquia"
+},
+correta: "B",
+explicacao: "A jurisdição é inerte e depende de provocação das partes."
+},
+
+{
+materia: "Direito Penal",
+enunciado: "A culpabilidade, na teoria tripartida do crime:",
+alternativas: {
+A: "Integra a tipicidade.",
+B: "Integra a ilicitude.",
+C: "É elemento do crime.",
+D: "É causa de exclusão da ilicitude.",
+E: "Não integra o crime."
+},
+correta: "C",
+explicacao: "Na teoria tripartida, o crime é fato típico, ilícito e culpável."
+}
+
+];
+
+function renderizar() {
+    respondida = false;
+    const card = document.getElementById("card");
+
+    if (indice >= questoes.length) {
+        let html = `<h1>🏁 Fim do Simulado</h1>
+        <p>Pontuação: <strong>${pontos}/${questoes.length}</strong></p>`;
+
+        if (erros.length > 0) {
+            html += `<h2>Revisão dos Erros</h2>`;
+            erros.forEach(e => {
+                html += `
+                <p class="errado">
+                <strong>${e.materia}</strong><br>
+                ${e.enunciado}<br>
+                ✔ Correta: ${e.correta}<br>
+                ${e.explicacao}
+                </p>`;
+            });
+        } else {
+            html += `<p class="correto">Excelente. Nenhum erro.</p>`;
+        }
+
+        card.innerHTML = html;
+        return;
+    }
+
+    const q = questoes[indice];
+    let html = `
+    <h1>${q.materia}</h1>
+    <div class="pergunta">${q.enunciado}</div>
+    `;
+
+    for (let letra in q.alternativas) {
+        html += `
+        <div class="opcao" onclick="responder('${letra}')">
+        <strong>${letra})</strong> ${q.alternativas[letra]}
+        </div>`;
+    }
+
+    html += `<div id="feedback" class="feedback"></div>`;
+    card.innerHTML = html;
+}
+
+function responder(letra) {
+    if (respondida) return;
+    respondida = true;
+
+    const q = questoes[indice];
+    const fb = document.getElementById("feedback");
+
+    if (letra === q.correta) {
+        fb.innerHTML = `
+        ✅ Correto<br>
+        ✔ Alternativa correta: <strong>${q.correta}</strong><br>
+        ${q.explicacao}
+        `;
+        fb.className = "feedback correto";
+        pontos++;
+    } else {
+        fb.innerHTML = `
+        ❌ Errado<br>
+        ✔ Alternativa correta: <strong>${q.correta}</strong><br>
+        ${q.explicacao}
+        `;
+        fb.className = "feedback errado";
+        erros.push({
+            materia: q.materia,
+            enunciado: q.enunciado,
+            correta: q.correta,
+            explicacao: q.explicacao
+        });
+    }
+
+    fb.innerHTML += `<button class="secundario" onclick="proxima()">Próxima questão</button>`;
+}
+
+function proxima() {
+    indice++;
+    renderizar();
+}
+
+renderizar();
+</script>
+</body>
+</html>
